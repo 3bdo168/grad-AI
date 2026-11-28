@@ -1,0 +1,16 @@
+{
+  "students": [
+    { "name": "أحمد", "results": [
+      { "topic": "البناء الضوئي", "score": 45 },
+      { "topic": "الخلية", "score": 82 },
+      { "topic": "التنفس الخلوي", "score": 58 } ] },
+    { "name": "سارة", "results": [
+      { "topic": "البناء الضوئي", "score": 90 },
+      { "topic": "الخلية", "score": 55 },
+      { "topic": "التنفس الخلوي", "score": 76 } ] },
+    { "name": "محمد", "results": [
+      { "topic": "البناء الضوئي", "score": 70 },
+      { "topic": "الخلية", "score": 64 },
+      { "topic": "التنفس الخلوي", "score": 49 } ] }
+  ]
+}

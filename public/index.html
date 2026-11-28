@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grad AI — المساعد الذكي</title>
+<style>
+:root { --bg:#f4f6fb; --card:#ffffff; --text:#1b2433; --muted:#6b7686; --primary:#1f3a5f; --primary-text:#fff; --user:#1f3a5f; --user-text:#fff; --bot:#ffffff; --border:#dde3ee; --chip:#eef2f9; --ok:#1e9e5a; --bad:#d64545; --tool:#fff6e0; --tool-border:#f0d9a0; }
+@media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#171d29; --text:#e8edf6; --muted:#98a3b6; --primary:#4c7bd1; --primary-text:#fff; --user:#2d4f8f; --user-text:#fff; --bot:#1b2230; --border:#283042; --chip:#212a3a; --tool:#2c2616; --tool-border:#5b4c22; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif; font-size: 16px; line-height: 1.7; }
+.app { max-width: 860px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--primary); color: var(--primary-text); display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+.title { font-weight: 700; line-height: 1.2; }
+.subtitle { font-size: 12.5px; color: var(--muted); }
+.controls { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.on { background: var(--ok); } .dot.off { background: var(--bad); }
+select, button { font: inherit; font-size: 13px; }
+select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); direction: ltr; }
+.ghost { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+.ghost:hover { background: var(--chip); }
+main { flex: 1; overflow-y: auto; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.welcome { margin: auto; text-align: center; max-width: 560px; }
+.welcome h1 { margin: 6px 0; font-size: 24px; }
+.welcome p { color: var(--muted); margin: 4px 0 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { background: var(--chip); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 999px; cursor: pointer; font-size: 14px; }
+.chip:hover { border-color: var(--primary); }
+.msg { display: flex; flex-direction: column; max-width: 88%; }
+.msg.user { align-self: flex-start; }   /* RTL: start = right */
+.msg.bot { align-self: flex-end; }
+.bubble { padding: 10px 14px; border-radius: 16px; border: 1px solid var(--border); word-wrap: break-word; overflow-wrap: anywhere; }
+.user .bubble { background: var(--user); color: var(--user-text); border-color: transparent; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+.bot .bubble { background: var(--bot); border-bottom-left-radius: 4px; }
+.bubble p { margin: 0 0 6px; } .bubble p:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { margin: 4px 0 6px; padding-right: 22px; padding-left: 0; }
+.bubble h4 { margin: 6px 0 4px; }
+.bubble code { background: var(--chip); padding: 1px 5px; border-radius: 5px; direction: ltr; unicode-bidi: isolate; font-family: Consolas, monospace; font-size: 14px; }
+.bubble hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
+.status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.dots span { display: inline-block; width: 6px; height: 6px; margin: 0 1px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.tools { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+details.tool { background: var(--tool); border: 1px solid var(--tool-border); border-radius: 10px; padding: 4px 10px; font-size: 13px; }
+details.tool summary { cursor: pointer; }
+details.tool.bad { border-color: var(--bad); }
+details.tool pre { direction: ltr; text-align: left; white-space: pre-wrap; margin: 6px 0 2px; font-size: 12px; max-height: 180px; overflow: auto; }
+.meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.err { color: var(--bad); }
+footer { padding: 10px 16px 14px; background: var(--card); border-top: 1px solid var(--border); }
+form { display: flex; gap: 8px; align-items: flex-end; }
+textarea { flex: 1; resize: none; max-height: 140px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; line-height: 1.5; }
+textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+.send, .stop { padding: 10px 18px; border-radius: 12px; border: 0; background: var(--primary); color: var(--primary-text); cursor: pointer; font-size: 15px; }
+.stop { background: var(--bad); }
+.send:disabled { opacity: .5; cursor: default; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 6px; text-align: center; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">G</div>
+      <div><div class="title">Grad AI</div><div class="subtitle" id="subtitle">مساعد تعليمي يعمل محليًا على الجهاز — بدون إنترنت</div></div>
+    </div>
+    <div class="controls">
+      <span id="dot" class="dot"></span><span id="statusText">جاري الفحص…</span>
+      <select id="model" title="النموذج"></select>
+      <button id="clear" class="ghost" type="button">محادثة جديدة</button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <footer>
+    <form id="form">
+      <textarea id="input" rows="1" placeholder="اكتب سؤالك هنا…  (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+      <button id="send" class="send" type="submit">إرسال</button>
+      <button id="stop" class="stop" type="button" hidden>إيقاف</button>
+    </form>
+    <div class="hint">النموذج صغير ويعمل على جهازك، فقد تستغرق الإجابة من نصف دقيقة لدقيقتين، وقد يخطئ أحيانًا.</div>
+  </footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const chat = $("#chat"), input = $("#input"), sendBtn = $("#send"), stopBtn = $("#stop"), modelSel = $("#model");
+let history = [], controller = null, busy = false;
+
+/*MD_START*/
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return s;
+}
+function md(text) {
+  const lines = String(text).replace(/\r/g, "").split("\n");
+  let out = "", list = null;
+  const close = () => { if (list) { out += "</" + list + ">"; list = null; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    let m;
+    if (/^\s*-{3,}\s*$/.test(line)) { close(); out += "<hr>"; }
+    else if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += "<li>" + inline(m[1]) + "</li>"; }
+    else if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) { if (list !== "ol") { close(); out += "<ol>"; list = "ol"; } out += "<li>" + inline(m[2]) + "</li>"; }
+    else if ((m = line.match(/^#{1,4}\s+(.*)$/))) { close(); out += "<h4>" + inline(m[1]) + "</h4>"; }
+    else if (line.trim() === "") { close(); }
+    else { close(); out += "<p>" + inline(line) + "</p>"; }
+  }
+  close();
+  return out;
+}
+/*MD_END*/
+
+const SUGGESTIONS = [
+  "ايه هو الـ overfitting؟",
+  "What is MQTT?",
+  "يعني إيه Broker في MQTT؟",
+  "What is an algorithm?",
+  "ايه الفرق بين supervised و unsupervised learning؟",
+  "What is data cleaning?",
+];
+let geminiOn = false;
+
+function showWelcome() {
+  chat.innerHTML = "";
+  const w = document.createElement("div");
+  w.className = "welcome";
+  w.id = "welcome";
+  w.innerHTML = "<h1>أهلاً! أنا مساعدك الدراسي 👋</h1><p id=\"welcomeP\"></p>";
+  updateTexts();
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  for (const t of SUGGESTIONS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t;
+    b.onclick = () => send(t);
+    chips.appendChild(b);
+  }
+  w.appendChild(chips);
+  chat.appendChild(w);
+  updateTexts();
+}
+
+function updateTexts() {
+  const p = $("#welcomeP");
+  if (p) p.textContent = "اسألني عن مواد الكلية (Problem Solving وData Science وInternet of Things وCS433) وهجاوبك من الكتب مع اسم الكتاب والصفحة." + (geminiOn ? " وأي سؤال برا المنهج بيتجاوب من Gemini أونلاين ومعلّم بوضوح." : "");
+  const sub = $("#subtitle");
+  if (sub) sub.textContent = geminiOn ? "مواد الكلية تُجاب محليًا من الكتب، والأسئلة خارج المنهج عبر Gemini (أونلاين)" : "مساعد تعليمي يعمل محليًا على الجهاز — بدون إنترنت";
+}
+
+function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+
+function addUser(text) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg user";
+  const b = document.createElement("div");
+  b.className = "bubble"; b.textContent = text;
+  wrap.appendChild(b); chat.appendChild(wrap); scrollDown();
+}
+
+function addBot() {
+  const wrap = document.createElement("div");
+  wrap.className = "msg bot";
+  const tools = document.createElement("div"); tools.className = "tools";
+  const bubble = document.createElement("div"); bubble.className = "bubble";
+  const body = document.createElement("div");
+  const status = document.createElement("div"); status.className = "status";
+  status.innerHTML = '<span class="dots"><span></span><span></span><span></span></span><span class="st">بيفكر…</span>';
+  const meta = document.createElement("div"); meta.className = "meta";
+  bubble.append(body, status);
+  wrap.append(tools, bubble, meta);
+  chat.appendChild(wrap); scrollDown();
+  return { wrap, tools, bubble, body, status, meta };
+}
+
+function addTool(a, ev) {
+  const d = document.createElement("details");
+  d.className = "tool" + (ev.ok ? "" : " bad");
+  const s = document.createElement("summary");
+  const args = Object.values(ev.args || {}).join("، ");
+  if (ev.name === "gemini_fallback") s.textContent = ev.ok ? "🌐 السؤال برا مواد الكلية — اتجاوب من Gemini (أونلاين)" : "🌐 تعذّر الوصول لـ Gemini — هجاوب محليًا";
+  else s.textContent = "🔧 استخدم أداة: " + ev.name + (args ? " (" + args + ")" : "") + (ev.ok ? "" : " — فشلت");
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify(ev.result, null, 2);
+  d.append(s, pre);
+  a.tools.appendChild(d);
+}
+
+function setBusy(b) {
+  busy = b;
+  sendBtn.hidden = b; stopBtn.hidden = !b;
+  input.disabled = b;
+  if (!b) input.focus();
+}
+
+function handleEvent(ev, a, st) {
+  if (ev.type === "token") {
+    st.acc += ev.text;
+    a.body.innerHTML = md(st.acc);
+    a.status.querySelector(".st").textContent = "بيكتب…";
+  } else if (ev.type === "reset") {
+    st.acc = ""; a.body.innerHTML = "";
+  } else if (ev.type === "tool") {
+    addTool(a, ev);
+    a.status.querySelector(".st").textContent = "بيجهّز الإجابة من نتيجة الأداة…";
+  } else if (ev.type === "done") {
+    st.done = true;
+    a.body.innerHTML = md(ev.answer || "");
+    a.status.remove();
+    const n = (ev.toolsCalled || []).length;
+    a.meta.textContent = Math.round(ev.seconds) + " ثانية" + (ev.tokensPerSec > 0 ? " · " + ev.tokensPerSec.toFixed(1) + " رمز/ث" : "") + (n ? " · " + n + " أداة" : "");
+    history.push({ role: "user", content: st.text }, { role: "assistant", content: ev.answer || "" });
+  } else if (ev.type === "error") {
+    st.done = true;
+    a.status.remove();
+    a.body.innerHTML = '<span class="err">' + esc(ev.message) + "</span>";
+  }
+  scrollDown();
+}
+
+async function send(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  const w = $("#welcome"); if (w) w.remove();
+  setBusy(true);
+  addUser(text);
+  input.value = ""; input.style.height = "auto";
+  const a = addBot();
+  const st = { acc: "", done: false, text };
+  controller = new AbortController();
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, history: history.slice(-10), model: modelSel.value }),
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (line) handleEvent(JSON.parse(line), a, st);
+      }
+    }
+    if (!st.done) { a.status.remove(); if (!st.acc) a.body.innerHTML = '<span class="err">انقطع الاتصال قبل اكتمال الرد.</span>'; }
+  } catch (e) {
+    a.status.remove();
+    if (e.name === "AbortError") { a.meta.textContent = "تم إيقاف الإجابة."; }
+    else a.body.innerHTML = '<span class="err">حصل خطأ: ' + esc(e.message) + "</span>";
+  } finally {
+    controller = null; setBusy(false); scrollDown();
+  }
+}
+
+async function loadStatus() {
+  const dot = $("#dot"), txt = $("#statusText");
+  try {
+    const s = await (await fetch("/api/status")).json();
+    modelSel.innerHTML = "";
+    const names = s.models.length ? s.models : [s.defaultModel];
+    for (const n of names) { const o = document.createElement("option"); o.value = n; o.textContent = n; modelSel.appendChild(o); }
+    if (names.includes(s.defaultModel)) modelSel.value = s.defaultModel;
+    geminiOn = !!s.gemini; updateTexts();
+    dot.className = "dot " + (s.ollama ? "on" : "off");
+    txt.textContent = s.ollama ? "Ollama شغال" : "Ollama مش شغال";
+  } catch {
+    dot.className = "dot off"; txt.textContent = "السيرفر مش متصل";
+  }
+}
+
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+stopBtn.addEventListener("click", () => controller && controller.abort());
+$("#clear").addEventListener("click", () => { if (controller) controller.abort(); history = []; showWelcome(); });
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
+});
+input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
+
+showWelcome();
+loadStatus();
+</script>
+</body>
+</html>
