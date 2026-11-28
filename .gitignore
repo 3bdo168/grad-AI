@@ -6,6 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
+# IDE & Editor settings
+.vscode/
+
 # Logs
 *.log
 npm-debug.log*
