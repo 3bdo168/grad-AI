@@ -23,14 +23,17 @@ const GEMINI_MARK = "🌐 المصدر: Gemini";
 const GEMINI_FOOTER = `\n\n${GEMINI_MARK} (خارج مواد الكلية)`;
 
 // ---------- data used by the tools ----------
-const students = JSON.parse(readFileSync(join(__dir, "..", "data", "data.json"), "utf8")).students;
-const lectureSections = readFileSync(join(__dir, "..", "data", "lecture.txt"), "utf8")
-  .split(/^## /m)
-  .filter(Boolean)
-  .map((s) => {
-    const [title, ...body] = s.split("\n");
-    return { title: title.trim(), text: body.join("\n").trim() };
-  });
+const students = JSON.parse(readFileSync(join(__dir, "..", "data", "data.json"), "utf8")).students ?? [];
+const rawLecture = readFileSync(join(__dir, "..", "data", "lecture.txt"), "utf8").trim();
+const lectureSections = rawLecture
+  ? rawLecture
+      .split(/^## /m)
+      .filter(Boolean)
+      .map((s) => {
+        const [title, ...body] = s.split("\n");
+        return { title: title.trim(), text: body.join("\n").trim() };
+      })
+  : [];
 
 // ---------- college books search (index built by ingest.mjs) ----------
 const STOP = new Set("a an the and or of to in on for with is are was were be been it its this that these those as at by from how what why when which who whom do does did can could should would about into than then so if not no yes you your we our they their there here also such more most any some all".split(" "));
@@ -145,17 +148,20 @@ async function retrieve(query) {
 
 function findStudent(name = "") {
   const n = String(name).trim();
+  if (!n || !students.length) return null;
   return students.find((s) => s.name === n || s.name.includes(n) || n.includes(s.name));
 }
 
 // ---------- tools (functions the agent can call) ----------
 const toolImpl = {
   get_student_results({ student_name }) {
+    if (!students.length) return { error: "لم يتم إضافة بيانات للطلاب بعد (لا توجد بيانات متاحة حالياً)" };
     const s = findStudent(student_name);
     if (!s) return { error: `Student not found: ${student_name}`, available: students.map((x) => x.name) };
     return { student: s.name, results: s.results };
   },
   find_weak_topics({ student_name, threshold = 60 }) {
+    if (!students.length) return { error: "لم يتم إضافة بيانات للطلاب بعد (لا توجد بيانات متاحة حالياً)" };
     const s = findStudent(student_name);
     if (!s) return { error: `Student not found: ${student_name}`, available: students.map((x) => x.name) };
     const weak = s.results.filter((r) => r.score < threshold).map((r) => ({ topic: r.topic, score: r.score }));
@@ -169,6 +175,7 @@ const toolImpl = {
     return { results: hits.map(({ c }) => ({ book: c.book, page: c.page, text: c.text.slice(0, 700) })) };
   },
   get_lecture_text({ topic }) {
+    if (!lectureSections.length) return { error: "لم يتم إضافة نص المحاضرة بعد (لا توجد محاضرات متاحة حالياً)" };
     const t = String(topic ?? "");
     const sec = lectureSections.find((x) => x.title.includes(t) || t.includes(x.title));
     if (!sec) return { error: `Topic not found: ${t}`, available: lectureSections.map((x) => x.title) };
@@ -232,9 +239,9 @@ const tools = [
 
 const SYSTEM_PROMPT = `أنت مساعد تعليمي ودود للطلاب. اكتب بعربية فصحى مبسطة وبإجابات قصيرة ومركزة.
 قواعد:
-1. إذا ذُكر اسم طالب (مثل أحمد، سارة، محمد) فاستخدم أداة نتائج الطالب أو أداة نقاط الضعف فوراً بالاسم الأول فقط، ولا تطلب اسماً كاملاً.
+1. إذا ذُكر اسم طالب فاستخدم أداة نتائج الطالب أو أداة نقاط الضعف فوراً بالاسم الأول فقط، ولا تطلب اسماً كاملاً.
 2. لأي طلب شرح أو أسئلة اختبار من المحاضرة، استدعِ أداة get_lecture_text أولاً، ثم اكتب الشرح أو الأسئلة من نصها فقط.
-3. المواضيع المتاحة: البناء الضوئي، الخلية، التنفس الخلوي. الطلاب المتاحون: أحمد، سارة، محمد.
+3. إذا طُلب سؤال عن طالب أو محاضرة فاستخدم الأداة المناسبة للتأكد من وجود البيانات، وإذا رجّعت الأداة عدم وجود بيانات فأخبر المستخدم بذلك بوضوح.
 4. لو الأداة رجّعت خطأ، قل ذلك بصراحة، ولا تؤلف معلومات.
 5. كتب الكلية (Problem Solving، Data Science، Internet of Things، CS433) تُضاف تلقائياً في آخر رسالة الطالب تحت عنوان "مقاطع من كتب الكلية" عندما يكون السؤال متعلقاً بها. لا تستدعِ أداة بحث بنفسك.
 6. إذا ظهرت المقاطع فأجب منها فقط، ولا تضف معلومات من خارجها، ولا تكتب اسم الكتاب أو رقم الصفحة لأن النظام يضيفها تلقائياً. وإذا لم تجب المقاطع عن السؤال قل: "غير موجودة في مواد الكلية المتاحة عندي".
