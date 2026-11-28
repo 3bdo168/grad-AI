@@ -1,4 +1,12 @@
 {
+  "name": "gradai-agent",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "chat": "node src/agent.mjs",
+    "ingest": "node src/ingest.mjs",
+    "test:batch": "node src/agent.mjs --file eval/questions/questions.txt"
+  },
   "dependencies": {
     "pdfjs-dist": "^6.5.438"
   }
