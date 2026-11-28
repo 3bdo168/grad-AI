@@ -13,6 +13,7 @@ export const MODEL = process.env.OLLAMA_MODEL ?? "qwen3.5:2b";
 const MAX_STEPS = 5;
 export const EMBED_MODEL = process.env.EMBED_MODEL ?? "bge-m3";
 const MIN_SIM = Number(process.env.MIN_SIM ?? 0.45); // minimum cosine similarity to treat a passage as relevant (tune it, see console log)
+const MIN_CITATION_SIM = Number(process.env.MIN_CITATION_SIM ?? 0.55); // minimum similarity to display a college book source citation
 const TOP_K = 3;
 // Optional online fallback for questions OUTSIDE the college books. Off unless GEMINI_API_KEY is set.
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? "";
@@ -353,6 +354,7 @@ export async function runAgent(userText, history = [], opts = {}) {
   const FOLLOW = /(اكتر|أكثر|وضح|اشرح|فسر|كمل|كمّل|مثال|بسط|بسّط|تاني|more|explain|example|elaborate|again|simpler|continue)/i;
   let searchQ = userText;
   let hits = [];
+  let bestSim = 0;
   try {
     let r = await retrieve(userText);
     if (!r.hits.length && prevUser && userText.length < 40 && FOLLOW.test(userText)) {
@@ -360,7 +362,8 @@ export async function runAgent(userText, history = [], opts = {}) {
       if (r2.hits.length) { r = r2; searchQ = `${prevUser} ${userText}`; }
     }
     hits = r.hits;
-    console.log(`[college] mode=${r.mode} best=${r.best.toFixed(3)} hits=${hits.length}` + (hits[0] ? ` top="${hits[0].book} p.${hits[0].page}"` : ""));
+    bestSim = r.best ?? 0;
+    console.log(`[college] mode=${r.mode} best=${bestSim.toFixed(3)} hits=${hits.length}` + (hits[0] ? ` top="${hits[0].book} p.${hits[0].page}"` : ""));
   } catch (e) { console.log(`[college] search failed: ${e.message}`); }
   // Outside the college books? (nothing matched, not about students/lectures, not a follow-up to a local answer)
   const prevAssistant = [...history].reverse().find((m) => m.role === "assistant")?.content ?? "";
@@ -387,7 +390,8 @@ export async function runAgent(userText, history = [], opts = {}) {
       emit({ type: "tool", name: "gemini_fallback", args: { question: userText }, result: { error: e.message }, ok: false });
     }
   }
-  if (hits.length) {
+  const isLocal = isLocalIntent(userText);
+  if (hits.length && !isLocal) {
     const block = hits.map((h, i) => `[${i + 1}] (${h.book}, page ${h.page})\n${h.text}`).join("\n\n");
     userMsg.content = `${userText}\n\n--- مقاطع من كتب الكلية ---\n${block}\n--- نهاية المقاطع ---\nأجب من المقاطع فقط بلغة السؤال، ولا تكتب اسم الكتاب أو الصفحة (يضيفها النظام).`;
     const result = { results: hits.map((h) => ({ book: h.book, page: h.page, text: h.text })) };
@@ -411,7 +415,9 @@ export async function runAgent(userText, history = [], opts = {}) {
     if (!msg.tool_calls?.length) {
       cleanHistory();
       let answer = msg.content ?? "";
-      if (hits.length && answer.trim() && !/غير موجودة|not (available|found)/i.test(answer)) {
+      const collegeToolCalled = toolsCalled.some((t) => t.name === "search_college");
+      const localDataToolCalled = toolsCalled.some((t) => ["get_student_results", "find_weak_topics", "get_lecture_text"].includes(t.name));
+      if (collegeToolCalled && !localDataToolCalled && bestSim >= MIN_CITATION_SIM && hits.length && answer.trim() && !/غير موجودة|not (available|found)/i.test(answer)) {
         const uniq = [...new Map(hits.map((h) => [`${h.book}|${h.page}`, h])).values()];
         const footer = `\n\n📚 المصدر: ${uniq.map((h) => `${h.book} — صفحة ${h.page}`).join(" ، ")}`;
         answer += footer;
