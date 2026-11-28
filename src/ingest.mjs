@@ -1,11 +1,11 @@
-// One-time script: reads every PDF in ./college and builds college/index.json
-// Run:  node ingest.mjs
+// One-time script: reads every PDF in data/college and builds data/college/index.json
+// Run:  node src/ingest.mjs
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
-const DIR = join(__dir, "college");
+const DIR = join(__dir, "..", "data", "college");
 const CHUNK = 800;   // target characters per chunk
 const OVERLAP = 120; // characters shared between neighbouring chunks
 const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
@@ -33,7 +33,7 @@ function chunkText(text) {
 let chunks = [];
 if (EMBED_ONLY && existsSync(join(DIR, "index.json"))) {
   chunks = JSON.parse(readFileSync(join(DIR, "index.json"), "utf8"));
-  console.log(`--embed-only: reusing ${chunks.length} chunks from college/index.json`);
+  console.log(`--embed-only: reusing ${chunks.length} chunks from data/college/index.json`);
 } else {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs"); // only needed when reading PDFs
   const files = readdirSync(DIR).filter((f) => f.toLowerCase().endsWith(".pdf"));
@@ -54,7 +54,7 @@ if (EMBED_ONLY && existsSync(join(DIR, "index.json"))) {
     console.log(`${book}: ${doc.numPages} pages, ${pagesWithText} with text, ${count} chunks` + (pagesWithText < doc.numPages * 0.3 ? "  <-- WARNING: probably a scanned PDF (needs OCR)" : ""));
   }
   writeFileSync(join(DIR, "index.json"), JSON.stringify(chunks), "utf8");
-  console.log(`Done: ${chunks.length} chunks saved to college/index.json`);
+  console.log(`Done: ${chunks.length} chunks saved to data/college/index.json`);
 }
 
 // ---------- embeddings (bge-m3 via Ollama) ----------

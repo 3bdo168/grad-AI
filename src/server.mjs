@@ -70,7 +70,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(readFileSync(join(__dir, "public", "index.html")));
+      return res.end(readFileSync(join(__dir, "..", "public", "index.html")));
     }
     if (req.method === "GET" && url.pathname === "/api/status") return status(res);
     if (req.method === "POST" && url.pathname === "/api/chat") return chat(req, res);

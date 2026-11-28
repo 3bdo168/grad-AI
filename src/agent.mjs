@@ -23,8 +23,8 @@ const GEMINI_MARK = "🌐 المصدر: Gemini";
 const GEMINI_FOOTER = `\n\n${GEMINI_MARK} (خارج مواد الكلية)`;
 
 // ---------- data used by the tools ----------
-const students = JSON.parse(readFileSync(join(__dir, "data.json"), "utf8")).students;
-const lectureSections = readFileSync(join(__dir, "lecture.txt"), "utf8")
+const students = JSON.parse(readFileSync(join(__dir, "..", "data", "data.json"), "utf8")).students;
+const lectureSections = readFileSync(join(__dir, "..", "data", "lecture.txt"), "utf8")
   .split(/^## /m)
   .filter(Boolean)
   .map((s) => {
@@ -40,7 +40,7 @@ const tokenize = (t) => (String(t).toLowerCase().match(/[a-z0-9]+/g) ?? []).filt
 let collegeIdx = null;
 function loadCollege() {
   if (collegeIdx) return collegeIdx;
-  const chunks = JSON.parse(readFileSync(join(__dir, "college", "index.json"), "utf8"));
+  const chunks = JSON.parse(readFileSync(join(__dir, "..", "data", "college", "index.json"), "utf8"));
   const df = new Map();
   let totalLen = 0;
   for (const c of chunks) {
@@ -78,8 +78,8 @@ let embIdx = null; // { vecs: Float32Array, dim } | false
 function loadEmbeddings() {
   if (embIdx !== null) return embIdx;
   try {
-    const meta = JSON.parse(readFileSync(join(__dir, "college", "embeddings.json"), "utf8"));
-    const raw = readFileSync(join(__dir, "college", "embeddings.f32"));
+    const meta = JSON.parse(readFileSync(join(__dir, "..", "data", "college", "embeddings.json"), "utf8"));
+    const raw = readFileSync(join(__dir, "..", "data", "college", "embeddings.f32"));
     const vecs = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
     const n = loadCollege().chunks.length;
     if (meta.count !== n || vecs.length !== n * meta.dim) throw new Error("embeddings out of date");
@@ -438,7 +438,7 @@ export async function runAgent(userText, history = [], opts = {}) {
 // ---------- batch mode: questions file ("question | expected_tool") ----------
 async function batch(file) {
   const lines = readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const out = join(process.cwd(), `agent-output-${MODEL.replace(/[:\/]/g, "-")}.md`);
+  const out = join(__dir, "..", "eval", "outputs", `agent-output-${MODEL.replace(/[:\/]/g, "-")}.md`);
   writeFileSync(out, `# Agent run - model: ${MODEL}\n\n`, "utf8");
   let correct = 0;
   for (const [i, line] of lines.entries()) {
@@ -485,6 +485,6 @@ async function interactive() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const i = process.argv.indexOf("--file");
-  if (i !== -1) await batch(process.argv[i + 1] ?? "questions.txt");
+  if (i !== -1) await batch(process.argv[i + 1] ?? join(__dir, "..", "eval", "questions", "questions.txt"));
   else await interactive();
 }
