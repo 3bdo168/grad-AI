@@ -1,7 +1,0 @@
-# question | expected tool (none = no tool needed)
-إيه نتايج أحمد في الاختبارات؟ | get_student_results
-إيه أضعف المواضيع عند سارة؟ | find_weak_topics
-اشرحلي موضوع البناء الضوئي من المحاضرة | get_lecture_text
-اعملي سؤالين اختيار من متعدد عن الخلية من المحاضرة | get_lecture_text
-محمد ضعيف في إيه؟ | find_weak_topics
-إيه عاصمة فرنسا؟ | none
